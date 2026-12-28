@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Foam Metro! — 3D Subway Foam-Blaster Arcade</title>
+    <meta
+      name="description"
+      content="Sixty seconds, one foam blaster, six underground subway stations. Blast glossy red jelly ghosts, spare friendly commuters, and share seeded challenge links!"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Foam Metro! — 3D Subway Foam-Blaster Arcade" />
+    <meta
+      property="og:description"
+      content="Sixty seconds, one foam blaster, six glowing subway stations. Can you beat my score?"
+    />
+    <meta property="og:image" content="./og-card.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Foam Metro! — 3D Subway Foam-Blaster Arcade" />
+    <meta
+      name="twitter:description"
+      content="Blast glossy red jelly ghosts across 6 subway stations and challenge friends on the exact same seed."
+    />
+    <meta name="twitter:image" content="./og-card.jpg" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d2b30'/%3E%3Cpath d='M18 17 L13 8 L24 13 Z M46 17 L51 8 L40 13 Z' fill='%23e8c896'/%3E%3Cpath d='M16 32 C16 17 24 12 32 12 C40 12 48 17 48 32 L50 49 C47 54 43 52 40 49 C37 46 35 53 32 53 C29 53 27 46 24 49 C21 52 17 54 14 49 Z' fill='%23ef2929'/%3E%3Cellipse cx='25' cy='29' rx='5' ry='6' fill='%23fff'/%3E%3Cellipse cx='39' cy='29' rx='5' ry='6' fill='%23fff'/%3E%3Ccircle cx='26' cy='30' r='2.8' fill='%231c120e'/%3E%3Ccircle cx='38' cy='30' r='2.8' fill='%231c120e'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <main id="app" class="app-shell">
+      <!-- Full-bleed 3D WebGL stage -->
+      <div id="stage" class="stage" aria-live="off"></div>
+
+      <!-- Floating 3D-projected score popups -->
+      <div id="popup-layer" class="popup-layer" aria-hidden="true"></div>
+
+      <!-- Station arrival / Foam Frenzy toast banner -->
+      <div id="station-banner" class="station-banner" role="status" aria-live="polite">
+        <strong id="banner-title"></strong>
+        <span id="banner-sub"></span>
+      </div>
+
+      <!-- Top-right persistent audio & utility controls -->
+      <div class="top-utility-bar">
+        <button
+          id="btn-pause"
+          type="button"
+          class="icon-btn hidden"
+          command="show-modal"
+          commandfor="pause-dialog"
+          aria-label="Pause game"
+          title="Pause (P)"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="5" width="4" height="14" rx="1.2" />
+            <rect x="14" y="5" width="4" height="14" rx="1.2" />
+          </svg>
+        </button>
+        <button
+          id="btn-mute"
+          type="button"
+          class="icon-btn"
+          aria-label="Toggle sound"
+          aria-pressed="false"
+          title="Toggle sound (M)"
+        >
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none" />
+            <line x1="22" y1="9" x2="16" y2="15" />
+            <line x1="16" y1="9" x2="22" y2="15" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- TITLE OVERLAY -->
+      <section id="title-overlay" class="title-overlay" aria-label="Foam Metro start screen">
+        <div class="title-content">
+          <div id="challenge-banner" class="challenge-banner hidden" role="status">
+            <span class="challenge-kicker">FRIEND CHALLENGE</span>
+            <p id="challenge-text"></p>
+          </div>
+
+          <h1 class="game-title">FoamMetro!</h1>
+          <p class="game-tagline">
+            Sixty seconds, one foam blaster, six underground subway stations.
+          </p>
+
+          <ul class="rules-list">
+            <li>
+              <span class="rule-pts pts-red">+100</span>
+              <span>hit a red ghost <em>(3rd hit pops it: +500)</em></span>
+            </li>
+            <li>
+              <span class="rule-pts pts-neutral">-100</span>
+              <span>hit any friendly commuter who isn&apos;t red</span>
+            </li>
+            <li>
+              <span class="rule-pts pts-gold">+200</span>
+              <span>clear the station &amp; ride Express <em>(+8s clock)</em></span>
+            </li>
+            <li>
+              <span class="rule-pts pts-teal">BONUS</span>
+              <span>pop red balloons for Frenzy · gold balloons for +3s</span>
+            </li>
+          </ul>
+
+          <div class="cta-row">
+            <button id="btn-play" type="button" class="btn-primary">
+              Play Now
+            </button>
+            <button id="btn-daily" type="button" class="btn-secondary">
+              Daily Commute
+            </button>
+            <button
+              id="btn-guide"
+              type="button"
+              class="btn-ghost"
+              command="show-modal"
+              commandfor="guide-dialog"
+            >
+              Guide
+            </button>
+          </div>
+
+          <div class="meta-strip">
+            <span id="best-score-badge">Best: 0</span>
+            <span class="dot" aria-hidden="true">·</span>
+            <span id="daily-best-badge">Today: —</span>
+            <span class="dot desktop-only" aria-hidden="true">·</span>
+            <span class="controls-hint desktop-only">Aim &amp; Click to blast · WASD to move · R reload</span>
+            <span class="controls-hint touch-only">Drag to aim · Tap ghosts or press FIRE</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTIVE GAMEPLAY HUD -->
+      <header id="hud" class="hud hidden" aria-label="Game status">
+        <div class="hud-top">
+          <!-- Station & wave progress -->
+          <div class="hud-station">
+            <span id="hud-line-code" class="line-badge">L1</span>
+            <div class="station-meta">
+              <span id="hud-station-name" class="station-name">Left Sock Gardens</span>
+              <div class="wave-progress">
+                <div id="hud-wave-pips" class="wave-pips" aria-label="Red ghosts popped in this station"></div>
+                <span id="hud-wave-label" class="wave-label">0 / 4</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Score, Combo & Clock -->
+          <div class="hud-center">
+            <div class="hud-score-wrap">
+              <span id="hud-score" class="hud-score">0</span>
+              <span id="hud-combo" class="hud-combo hidden">1.5x</span>
+            </div>
+            <div class="timer-block">
+              <span id="hud-timer" class="hud-timer">60.0s</span>
+              <div class="timer-track" aria-hidden="true">
+                <div id="hud-timer-fill" class="timer-fill"></div>
+              </div>
+            </div>
+            <span id="hud-target-chip" class="target-chip hidden"></span>
+          </div>
+
+          <!-- Spacer to keep center balanced against top-right icons -->
+          <div class="hud-right-spacer" aria-hidden="true"></div>
+        </div>
+
+        <!-- Dynamic crosshair + hitmarker -->
+        <div id="crosshair" class="crosshair" aria-hidden="true">
+          <span class="ch-line ch-t"></span>
+          <span class="ch-line ch-b"></span>
+          <span class="ch-line ch-l"></span>
+          <span class="ch-line ch-r"></span>
+          <span class="ch-dot"></span>
+          <span id="hitmarker" class="hitmarker"></span>
+        </div>
+
+        <!-- Bottom blaster status & touch controls -->
+        <div class="hud-bottom">
+          <!-- Touch move pad (coarse pointer only) -->
+          <div id="touch-move-pad" class="touch-pad touch-only" aria-label="Move around platform">
+            <div id="touch-move-knob" class="touch-knob"></div>
+            <span class="touch-pad-label">MOVE</span>
+          </div>
+
+          <!-- Dart drum counter -->
+          <div class="ammo-panel">
+            <div class="ammo-header">
+              <span id="hud-frenzy-badge" class="frenzy-badge hidden">FOAM FRENZY!</span>
+              <span id="hud-ammo-text" class="ammo-text">12 / 12 DARTS</span>
+              <button id="btn-reload" type="button" class="reload-chip" aria-label="Reload foam blaster">
+                Reload (R)
+              </button>
+            </div>
+            <div id="hud-ammo-pips" class="ammo-pips" aria-hidden="true"></div>
+          </div>
+
+          <!-- Touch fire trigger (coarse pointer only) -->
+          <button id="btn-touch-fire" type="button" class="touch-fire-btn touch-only" aria-label="Fire foam blaster">
+            FIRE
+          </button>
+        </div>
+      </header>
+
+      <!-- GUIDE DIALOG (Native <dialog closedby="any">) -->
+      <dialog id="guide-dialog" class="metro-dialog" closedby="any" aria-labelledby="guide-title">
+        <div class="dialog-header">
+          <h1 id="guide-title">Metro Field Guide</h1>
+          <button type="button" class="dialog-close" command="close" commandfor="guide-dialog" aria-label="Close guide">
+            ✕
+          </button>
+        </div>
+        <div class="dialog-body">
+          <div class="guide-grid">
+            <div class="guide-item">
+              <span class="swatch swatch-red" aria-hidden="true"></span>
+              <div>
+                <strong>Red Grump (3 HP)</strong>
+                <p>+100 per dart, +500 on pop. Classic horned station troublemaker.</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="swatch swatch-dasher" aria-hidden="true"></span>
+              <div>
+                <strong>Crimson Dasher (2 HP)</strong>
+                <p>+150 per dart, +600 pop. Visor-wearing speedster from Station 2 onward.</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="swatch swatch-tank" aria-hidden="true"></span>
+              <div>
+                <strong>Ruby Conductor (5 HP)</strong>
+                <p>+100 hit, +900 mega-pop + <strong>+5s time boost</strong>.</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="swatch swatch-friendly" aria-hidden="true"></span>
+              <div>
+                <strong>Friendly Commuters</strong>
+                <p>Green, teal, blue, and yellow ghosts. Hold your fire! Tagging them costs -100 &amp; resets streak.</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="swatch swatch-gold" aria-hidden="true"></span>
+              <div>
+                <strong>Floating Balloons</strong>
+                <p>Pop <strong>Red</strong> for instant Foam Frenzy · Pop <strong>Gold</strong> for +250 &amp; +3s clock.</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="swatch swatch-streak" aria-hidden="true"></span>
+              <div>
+                <strong>Streak &amp; Foam Frenzy</strong>
+                <p>Chain red hits for up to 3x score. Every 5th consecutive hit activates rapid-fire Frenzy!</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-summary">
+            <h2>Controls</h2>
+            <p>
+              <strong>Desktop:</strong> Move mouse to aim (locks smoothly on click, or aim directly with cursor), Left-Click / Space to shoot, WASD / Arrows to strafe around pillars, R / Right-Click to reload, P to pause.
+            </p>
+            <p>
+              <strong>Phone / Tablet:</strong> Drag anywhere to look around, tap directly on ghosts to snap-fire, or use the bottom FIRE button &amp; MOVE pad.
+            </p>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" class="btn-primary" command="close" commandfor="guide-dialog" autofocus>
+            Got It
+          </button>
+        </div>
+      </dialog>
+
+      <!-- PAUSE & SETTINGS DIALOG -->
+      <dialog id="pause-dialog" class="metro-dialog" closedby="any" aria-labelledby="pause-title">
+        <div class="dialog-header">
+          <h1 id="pause-title">Paused</h1>
+          <button type="button" class="dialog-close" command="close" commandfor="pause-dialog" aria-label="Resume game">
+            ✕
+          </button>
+        </div>
+        <div class="dialog-body">
+          <div class="setting-row">
+            <label for="sens-slider">
+              Aim Sensitivity
+              <strong id="sens-readout">1.0×</strong>
+            </label>
+            <input id="sens-slider" type="range" min="0.5" max="2.2" step="0.1" value="1.0" />
+          </div>
+          <p class="pause-seed-note">
+            Current Seed: <code id="pause-seed-code">—</code>
+          </p>
+        </div>
+        <div class="dialog-footer dialog-footer-stack">
+          <button id="btn-resume" type="button" class="btn-primary" command="close" commandfor="pause-dialog" autofocus>
+            Resume Run
+          </button>
+          <button id="btn-restart-seed" type="button" class="btn-secondary">
+            Restart Same Seed
+          </button>
+          <button id="btn-quit-title" type="button" class="btn-ghost">
+            Exit to Title
+          </button>
+        </div>
+      </dialog>
+
+      <!-- GAME OVER & VIRAL SHARE TICKET DIALOG -->
+      <dialog id="gameover-dialog" class="metro-dialog gameover-dialog" closedby="closerequest" aria-labelledby="gameover-title">
+        <div class="dialog-header">
+          <div>
+            <span id="go-kicker" class="dialog-kicker">SHIFT COMPLETE</span>
+            <h1 id="gameover-title">Metro Ticket Issued</h1>
+          </div>
+          <span id="go-rank-pill" class="rank-pill">A+</span>
+        </div>
+
+        <div class="dialog-body">
+          <div id="go-challenge-verdict" class="verdict-banner hidden" role="status"></div>
+
+          <!-- Collectible Canvas Metro Ticket Preview -->
+          <div class="ticket-preview-wrap">
+            <canvas id="ticket-canvas" width="1200" height="630" class="ticket-canvas" aria-label="Shareable Foam Metro score ticket"></canvas>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-cell">
+              <span class="stat-label">Score</span>
+              <strong id="go-score">0</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Stations</span>
+              <strong id="go-stations">1</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Popped</span>
+              <strong id="go-pops">0</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Accuracy</span>
+              <strong id="go-accuracy">0%</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">Best Streak</span>
+              <strong id="go-streak">0</strong>
+            </div>
+          </div>
+
+          <!-- Share Challenge Section -->
+          <div class="share-box">
+            <div class="callsign-row">
+              <label for="player-name-input">Your name on the challenge link (optional)</label>
+              <input
+                id="player-name-input"
+                type="text"
+                maxlength="18"
+                placeholder="e.g. Alex"
+                autocomplete="nickname"
+              />
+            </div>
+
+            <div class="share-url-row">
+              <input
+                id="share-url-field"
+                type="text"
+                readonly
+                aria-label="Shareable friend challenge URL"
+              />
+              <span class="copy-wrap">
+                <button
+                  id="btn-copy-link"
+                  type="button"
+                  class="btn-copy"
+                  command="--copy"
+                  commandfor="share-url-field"
+                  aria-label="Copy challenge link"
+                >
+                  Copy Link
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </div>
+
+            <textarea id="emoji-receipt-field" class="sr-only" readonly aria-hidden="true"></textarea>
+
+            <div class="share-actions">
+              <button id="btn-native-share" type="button" class="btn-primary">
+                Share Challenge
+              </button>
+              <span class="copy-wrap">
+                <button
+                  id="btn-copy-emoji"
+                  type="button"
+                  class="btn-secondary"
+                  command="--copy"
+                  commandfor="emoji-receipt-field"
+                >
+                  Copy Emoji Recap
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+              <button id="btn-download-ticket" type="button" class="btn-secondary">
+                Save Ticket PNG
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dialog-footer">
+          <button id="btn-play-again" type="button" class="btn-primary" autofocus>
+            New Station Run
+          </button>
+          <button id="btn-rematch" type="button" class="btn-secondary">
+            Rematch Seed
+          </button>
+          <button id="btn-go-title" type="button" class="btn-ghost">
+            Title Screen
+          </button>
+        </div>
+      </dialog>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
