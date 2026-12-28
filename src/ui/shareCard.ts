@@ -1,14 +1,17 @@
 import { computeAccuracy, computeRank, type RunSummary } from '../game/scoring';
 
+const STATION_DOT_COLORS = ['#155c55', '#c6561d', '#198063', '#8d243a', '#1b5899', '#b37e16'];
+
 /**
- * Draws a crisp, collectible 1200x630 Subway Metro Pass Score Ticket
- * onto a canvas for instant preview, PNG download, and Web Share API sharing.
+ * Draws a collectible 1200x630 Subway Metro Pass Score Ticket with
+ * glossy red ghost mascot emblem, colored station route dots, rank stamp,
+ * and clean untruncated challenge footer.
  */
 export function renderMetroTicket(
   canvas: HTMLCanvasElement,
   summary: RunSummary,
   playerName: string,
-  shareUrl: string
+  _shareUrl: string
 ): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -20,14 +23,12 @@ export function renderMetroTicket(
 
   ctx.clearRect(0, 0, W, H);
 
-  // Outer deep metro teal backdrop
   const bg = ctx.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, '#092229');
   bg.addColorStop(1, '#113740');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Inner cream subway enamel ticket card with side ticket notches
   const pad = 34;
   const cardX = pad;
   const cardY = pad;
@@ -41,7 +42,7 @@ export function renderMetroTicket(
   ctx.fill();
   ctx.restore();
 
-  // Ticket punch notches left & right
+  // Ticket side punch notches
   ctx.fillStyle = '#0d2c34';
   for (const nx of [cardX, cardX + cardW]) {
     ctx.beginPath();
@@ -53,22 +54,53 @@ export function renderMetroTicket(
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(cardX, cardY, cardW, 114, [28, 28, 0, 0]);
-  ctx.fillStyle = '#155e57';
+  ctx.fillStyle = '#155c55';
   ctx.fill();
   ctx.restore();
 
-  // Golden thin metro stripe under header
   ctx.fillStyle = '#f5b324';
   ctx.fillRect(cardX, cardY + 114, cardW, 10);
 
-  // Header typography
+  // Cute mini glossy red ghost mascot in header
+  const gx = cardX + 74;
+  const gy = cardY + 58;
+  ctx.fillStyle = '#e8c896';
+  ctx.beginPath();
+  ctx.moveTo(gx - 14, gy - 18);
+  ctx.lineTo(gx - 22, gy - 32);
+  ctx.lineTo(gx - 6, gy - 23);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(gx + 14, gy - 18);
+  ctx.lineTo(gx + 22, gy - 32);
+  ctx.lineTo(gx + 6, gy - 23);
+  ctx.fill();
+
+  ctx.fillStyle = '#ef2929';
+  ctx.beginPath();
+  ctx.arc(gx, gy - 4, 22, Math.PI, 0);
+  ctx.lineTo(gx + 24, gy + 22);
+  ctx.lineTo(gx - 24, gy + 22);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(gx - 8, gy - 2, 5.5, 6.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(gx + 8, gy - 2, 5.5, 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#18100c';
+  ctx.beginPath();
+  ctx.arc(gx - 7, gy - 1, 2.8, 0, Math.PI * 2);
+  ctx.arc(gx + 7, gy - 1, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.fillStyle = '#f6f1e4';
-  ctx.font = '900 54px "Outfit", system-ui, sans-serif';
+  ctx.font = '900 52px "Outfit", system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('FOAM METRO!', cardX + 42, cardY + 58);
+  ctx.fillText('FOAM METRO!', cardX + 118, cardY + 58);
 
-  // Seed pill on top right
   const seedLabel = `SEED · ${summary.seed}`;
   ctx.font = '700 24px "Plus Jakarta Sans", system-ui, sans-serif';
   const seedW = ctx.measureText(seedLabel).width + 38;
@@ -80,24 +112,54 @@ export function renderMetroTicket(
   ctx.textAlign = 'center';
   ctx.fillText(seedLabel, cardX + cardW - seedW / 2 - 36, cardY + 58);
 
-  // Main Score Block (left)
+  // Main Score Block
   ctx.textAlign = 'left';
   ctx.fillStyle = '#486066';
   ctx.font = '700 22px "Plus Jakarta Sans", system-ui, sans-serif';
-  const holder = playerName.trim() ? `${playerName.trim().toUpperCase()} · EXPRESS PASS` : 'EXPRESS COMMUTER PASS';
-  ctx.fillText(holder, cardX + 44, cardY + 166);
+  const holder = playerName.trim()
+    ? `${playerName.trim().toUpperCase()} · EXPRESS PASS`
+    : 'EXPRESS COMMUTER PASS';
+  ctx.fillText(holder, cardX + 44, cardY + 162);
 
   ctx.fillStyle = '#11252b';
-  ctx.font = '900 104px "Outfit", system-ui, sans-serif';
-  ctx.fillText(summary.score.toLocaleString(), cardX + 42, cardY + 252);
+  ctx.font = '900 102px "Outfit", system-ui, sans-serif';
+  ctx.fillText(summary.score.toLocaleString(), cardX + 42, cardY + 244);
+
+  // Mini colored station route stops line right below score
+  const routeY = cardY + 318;
+  const stopsToShow = Math.min(6, Math.max(1, summary.stationsReached));
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cardX + 54, routeY);
+  ctx.lineTo(cardX + 54 + 5 * 44, routeY);
+  ctx.stroke();
+
+  for (let i = 0; i < 6; i++) {
+    const cx = cardX + 54 + i * 44;
+    const visited = i < stopsToShow;
+    ctx.beginPath();
+    ctx.arc(cx, routeY, visited ? 12 : 8, 0, Math.PI * 2);
+    ctx.fillStyle = visited ? STATION_DOT_COLORS[i] : '#e2e8f0';
+    ctx.fill();
+    if (visited) {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+    }
+  }
 
   ctx.fillStyle = '#e62b2b';
-  ctx.font = '800 28px "Outfit", system-ui, sans-serif';
-  ctx.fillText('POINTS', cardX + 46, cardY + 318);
+  ctx.font = '800 22px "Outfit", system-ui, sans-serif';
+  ctx.fillText(
+    `${summary.stationsReached} STOP${summary.stationsReached === 1 ? '' : 'S'} CLEARED`,
+    cardX + 308,
+    routeY + 1
+  );
 
-  // Circular Rank Stamp (right)
+  // Circular Rank Stamp
   const stampX = cardX + cardW - 154;
-  const stampY = cardY + 242;
+  const stampY = cardY + 240;
   ctx.beginPath();
   ctx.arc(stampX, stampY, 86, 0, Math.PI * 2);
   ctx.fillStyle = rank.color;
@@ -113,7 +175,7 @@ export function renderMetroTicket(
   ctx.font = '800 16px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText(rank.label, stampX, stampY + 46);
 
-  // Dashed ticket perforation line
+  // Perforation line
   ctx.save();
   ctx.setLineDash([12, 10]);
   ctx.strokeStyle = '#c9bfaa';
@@ -124,7 +186,6 @@ export function renderMetroTicket(
   ctx.stroke();
   ctx.restore();
 
-  // Bottom Stats Grid
   const stats = [
     { label: 'STATIONS', val: `${summary.stationsReached}` },
     { label: 'RED POPPED', val: `${summary.redPops}` },
@@ -146,12 +207,15 @@ export function renderMetroTicket(
     ctx.fillText(s.val, sx, H * 0.62 + 98);
   });
 
-  // Footer URL & Challenge Prompt
-  ctx.fillStyle = '#155e57';
-  ctx.font = '700 22px "Plus Jakarta Sans", system-ui, sans-serif';
+  // Clean untruncated challenge footer
+  ctx.fillStyle = '#155c55';
+  ctx.font = '800 22px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = 'left';
-  const shortUrl = shareUrl.replace(/^https?:\/\//, '').slice(0, 68);
-  ctx.fillText(`CHALLENGE LINK: ${shortUrl}`, cardX + 44, cardY + cardH - 36);
+  ctx.fillText(
+    `BEAT MY RUN AT KIDOBRICKS.GITHUB.IO/FOAM-METRO  ·  SEED ${summary.seed}`,
+    cardX + 44,
+    cardY + cardH - 36
+  );
 }
 
 export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {

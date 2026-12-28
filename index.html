@@ -6,7 +6,7 @@
     <title>Foam Metro! — 3D Subway Foam-Blaster Arcade</title>
     <meta
       name="description"
-      content="Sixty seconds, one foam blaster, six underground subway stations. Blast glossy red jelly ghosts, spare friendly commuters, and share seeded challenge links!"
+      content="Sixty seconds, one sculpted foam blaster, six underground subway stations. Blast refractive red jelly ghosts, charge Mega-Darts, pop Balloon Riders, and challenge friends!"
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Foam Metro! — 3D Subway Foam-Blaster Arcade" />
@@ -20,7 +20,7 @@
     <meta name="twitter:title" content="Foam Metro! — 3D Subway Foam-Blaster Arcade" />
     <meta
       name="twitter:description"
-      content="Blast glossy red jelly ghosts across 6 subway stations and challenge friends on the exact same seed."
+      content="Blast glossy red jelly ghosts across 6 subway stations, smash umbrellas with Mega-Darts, and share seeded friend challenges."
     />
     <meta name="twitter:image" content="https://kidobricks.github.io/foam-metro/og-card.jpg" />
     <link
@@ -43,24 +43,42 @@
       <!-- Floating 3D-projected score popups -->
       <div id="popup-layer" class="popup-layer" aria-hidden="true"></div>
 
-      <!-- Station arrival / Foam Frenzy toast banner -->
+      <!-- Smooth warm headlight wipe for Express station transitions -->
+      <div id="transition-wipe" class="transition-wipe" aria-hidden="true"></div>
+
+      <!-- Brief crimson edge vignette on friendly-fire or Gummy Splat hit -->
+      <div id="damage-vignette" class="damage-vignette" aria-hidden="true"></div>
+
+      <!-- Station arrival / Foam Frenzy / Mod banner -->
       <div id="station-banner" class="station-banner" role="status" aria-live="polite">
         <strong id="banner-title"></strong>
         <span id="banner-sub"></span>
       </div>
 
-      <!-- Top-right persistent audio & utility controls -->
+      <!-- Top-right persistent utility icons -->
       <div class="top-utility-bar">
+        <button
+          id="btn-fullscreen"
+          type="button"
+          class="icon-btn"
+          aria-label="Toggle fullscreen landscape"
+          title="Fullscreen Landscape"
+        >
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9" />
+            <polyline points="9 21 3 21 3 15" />
+            <line x1="21" y1="3" x2="14" y2="10" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
+        </button>
         <button
           id="btn-pause"
           type="button"
           class="icon-btn hidden"
-          command="show-modal"
-          commandfor="pause-dialog"
           aria-label="Pause game"
           title="Pause (P)"
         >
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
             <rect x="6" y="5" width="4" height="14" rx="1.2" />
             <rect x="14" y="5" width="4" height="14" rx="1.2" />
           </svg>
@@ -73,12 +91,12 @@
           aria-pressed="false"
           title="Toggle sound (M)"
         >
-          <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none" />
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
           </svg>
-          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none" />
             <line x1="22" y1="9" x2="16" y2="15" />
             <line x1="16" y1="9" x2="22" y2="15" />
@@ -86,15 +104,20 @@
         </button>
       </div>
 
-      <!-- TITLE OVERLAY -->
+      <!-- TITLE OVERLAY (Landscape-first hero layout) -->
       <section id="title-overlay" class="title-overlay" aria-label="Foam Metro start screen">
         <div class="title-content">
+          <div id="landscape-nudge" class="landscape-nudge" role="note">
+            <span>Rotate to <strong>Landscape</strong> for full widescreen arcade view</span>
+            <button id="btn-lock-landscape" type="button" class="nudge-btn">Go Landscape</button>
+          </div>
+
           <div id="challenge-banner" class="challenge-banner hidden" role="status">
             <span class="challenge-kicker">FRIEND CHALLENGE</span>
             <p id="challenge-text"></p>
           </div>
 
-          <h1 class="game-title">FoamMetro!</h1>
+          <h1 class="game-title">Foam Metro!</h1>
           <p class="game-tagline">
             Sixty seconds, one foam blaster, six underground subway stations.
           </p>
@@ -102,25 +125,24 @@
           <ul class="rules-list">
             <li>
               <span class="rule-pts pts-red">+100</span>
-              <span>hit a red ghost <em>(3rd hit pops it: +500)</em></span>
+              <span>blast red ghosts <em>(pop: +500 · hold RMB / F for Mega-Dart)</em></span>
             </li>
             <li>
               <span class="rule-pts pts-neutral">-100</span>
-              <span>hit any friendly commuter who isn&apos;t red</span>
+              <span>spare friendly commuters who aren&apos;t red</span>
             </li>
             <li>
               <span class="rule-pts pts-gold">+200</span>
-              <span>clear the station &amp; ride Express <em>(+8s clock)</em></span>
-            </li>
-            <li>
-              <span class="rule-pts pts-teal">BONUS</span>
-              <span>pop red balloons for Frenzy · gold balloons for +3s</span>
+              <span>clear each station &amp; ride Express <em>(+8s · shoot FOAM-O-MAT for mods)</em></span>
             </li>
           </ul>
 
           <div class="cta-row">
             <button id="btn-play" type="button" class="btn-primary">
               Play Now
+            </button>
+            <button id="btn-tutorial" type="button" class="btn-secondary">
+              15s Bootcamp
             </button>
             <button id="btn-daily" type="button" class="btn-secondary">
               Daily Commute
@@ -132,7 +154,7 @@
               command="show-modal"
               commandfor="guide-dialog"
             >
-              Guide
+              Field Guide
             </button>
           </div>
 
@@ -140,14 +162,17 @@
             <span id="best-score-badge">Best: 0</span>
             <span class="dot" aria-hidden="true">·</span>
             <span id="daily-best-badge">Today: —</span>
-            <span class="dot desktop-only" aria-hidden="true">·</span>
-            <span class="controls-hint desktop-only">Aim &amp; Click to blast · WASD to move · R reload</span>
-            <span class="controls-hint touch-only">Drag to aim · Tap ghosts or press FIRE</span>
+            <span class="controls-hint desktop-only">
+              LMB Fire · Hold RMB / F Mega · WASD Move · Shift Dash · R Reload
+            </span>
+            <span class="controls-hint touch-only">
+              Drag Aim · FIRE / Hold MEGA · Left Pad Move · DASH
+            </span>
           </div>
         </div>
       </section>
 
-      <!-- ACTIVE GAMEPLAY HUD -->
+      <!-- ACTIVE GAMEPLAY & TUTORIAL HUD -->
       <header id="hud" class="hud hidden" aria-label="Game status">
         <div class="hud-top">
           <!-- Station & wave progress -->
@@ -157,13 +182,13 @@
               <span id="hud-station-name" class="station-name">Left Sock Gardens</span>
               <div class="wave-progress">
                 <div id="hud-wave-pips" class="wave-pips" aria-label="Red ghosts popped in this station"></div>
-                <span id="hud-wave-label" class="wave-label">0 / 4</span>
+                <span id="hud-wave-label" class="wave-label">0 / 5</span>
               </div>
             </div>
           </div>
 
-          <!-- Score, Combo & Clock -->
-          <div class="hud-center">
+          <!-- Score, Combo & Clock (hidden during tutorial in favor of tutorial bar) -->
+          <div id="hud-score-cluster" class="hud-center">
             <div class="hud-score-wrap">
               <span id="hud-score" class="hud-score">0</span>
               <span id="hud-combo" class="hud-combo hidden">1.5x</span>
@@ -177,33 +202,67 @@
             <span id="hud-target-chip" class="target-chip hidden"></span>
           </div>
 
-          <!-- Spacer to keep center balanced against top-right icons -->
+          <!-- Interactive Tutorial Live Step Bar -->
+          <div id="tutorial-bar" class="tutorial-bar hidden" role="status" aria-live="polite">
+            <div class="tutorial-text">
+              <span id="tut-step-tag" class="tut-step-tag">BOOTCAMP 1 / 4</span>
+              <strong id="tut-title">Blast the Red Ghost</strong>
+              <span id="tut-hint">Click or tap to fire 3 darts!</span>
+            </div>
+            <button id="btn-skip-tutorial" type="button" class="skip-tut-btn">
+              Skip → Play
+            </button>
+          </div>
+
           <div class="hud-right-spacer" aria-hidden="true"></div>
         </div>
 
-        <!-- Dynamic crosshair + hitmarker -->
+        <!-- Boss HP Bar (visible during Conductor Boss finale!) -->
+        <div id="boss-bar" class="boss-bar hidden" role="status" aria-live="polite">
+          <div class="boss-bar-head">
+            <strong id="boss-name">CONDUCTOR BOSS</strong>
+            <span id="boss-hp-label">6 / 6 HP</span>
+          </div>
+          <div class="boss-track" aria-hidden="true">
+            <div id="boss-fill" class="boss-fill"></div>
+          </div>
+        </div>
+
+        <!-- Dynamic crosshair + Mega-Dart radial charge ring + hitmarker + SPARE warning -->
         <div id="crosshair" class="crosshair" aria-hidden="true">
+          <svg class="charge-ring" viewBox="0 0 48 48" width="48" height="48">
+            <circle class="charge-track" cx="24" cy="24" r="19" />
+            <circle id="charge-arc" class="charge-arc" cx="24" cy="24" r="19" />
+          </svg>
           <span class="ch-line ch-t"></span>
           <span class="ch-line ch-b"></span>
           <span class="ch-line ch-l"></span>
           <span class="ch-line ch-r"></span>
           <span class="ch-dot"></span>
           <span id="hitmarker" class="hitmarker"></span>
+          <span id="reticle-tag" class="reticle-tag">SPARE!</span>
         </div>
 
-        <!-- Bottom blaster status & touch controls -->
+        <!-- Bottom blaster status & twin-thumb landscape mobile controls -->
         <div class="hud-bottom">
-          <!-- Touch move pad (coarse pointer only) -->
-          <div id="touch-move-pad" class="touch-pad touch-only" aria-label="Move around platform">
-            <div id="touch-move-knob" class="touch-knob"></div>
-            <span class="touch-pad-label">MOVE</span>
+          <!-- Left touch cluster: Move stick + Dash -->
+          <div class="touch-left-cluster touch-only">
+            <div id="touch-move-pad" class="touch-pad" aria-label="Move around platform">
+              <div id="touch-move-knob" class="touch-knob"></div>
+              <span class="touch-pad-label">MOVE</span>
+            </div>
+            <button id="btn-touch-dash" type="button" class="touch-mini-btn" aria-label="Dash sideways">
+              DASH
+            </button>
           </div>
 
-          <!-- Dart drum counter -->
+          <!-- Center Dart Drum + Active Mod + Dash status -->
           <div class="ammo-panel">
             <div class="ammo-header">
-              <span id="hud-frenzy-badge" class="frenzy-badge hidden">FOAM FRENZY!</span>
+              <span id="hud-mod-badge" class="mod-badge hidden">3× SCATTER</span>
+              <span id="hud-frenzy-badge" class="frenzy-badge hidden">FRENZY!</span>
               <span id="hud-ammo-text" class="ammo-text">12 / 12 DARTS</span>
+              <span id="hud-dash-chip" class="dash-chip desktop-only">DASH READY (Shift)</span>
               <button id="btn-reload" type="button" class="reload-chip" aria-label="Reload foam blaster">
                 Reload (R)
               </button>
@@ -211,18 +270,23 @@
             <div id="hud-ammo-pips" class="ammo-pips" aria-hidden="true"></div>
           </div>
 
-          <!-- Touch fire trigger (coarse pointer only) -->
-          <button id="btn-touch-fire" type="button" class="touch-fire-btn touch-only" aria-label="Fire foam blaster">
-            FIRE
-          </button>
+          <!-- Right touch cluster: Mega Charge + Fire -->
+          <div class="touch-right-cluster touch-only">
+            <button id="btn-touch-mega" type="button" class="touch-mega-btn" aria-label="Hold to charge Mega-Dart">
+              MEGA
+            </button>
+            <button id="btn-touch-fire" type="button" class="touch-fire-btn" aria-label="Fire foam blaster">
+              FIRE
+            </button>
+          </div>
         </div>
       </header>
 
-      <!-- GUIDE DIALOG (Native <dialog closedby="any">) -->
+      <!-- FIELD GUIDE DIALOG -->
       <dialog id="guide-dialog" class="metro-dialog" closedby="any" aria-labelledby="guide-title">
         <div class="dialog-header">
           <h1 id="guide-title">Metro Field Guide</h1>
-          <button type="button" class="dialog-close" command="close" commandfor="guide-dialog" aria-label="Close guide">
+          <button type="button" class="dialog-close" command="close" commandfor="guide-dialog" aria-label="Close guide" autofocus>
             ✕
           </button>
         </div>
@@ -232,42 +296,42 @@
               <span class="swatch swatch-red" aria-hidden="true"></span>
               <div>
                 <strong>Red Grump (3 HP)</strong>
-                <p>+100 per dart, +500 on pop. Classic horned station troublemaker.</p>
+                <p>Peeks out from behind tiled pillars. Darts stick in its jelly body—3rd hit pops for +500!</p>
               </div>
             </div>
             <div class="guide-item">
-              <span class="swatch swatch-dasher" aria-hidden="true"></span>
+              <span class="swatch swatch-balloon" aria-hidden="true"></span>
               <div>
-                <strong>Crimson Dasher (2 HP)</strong>
-                <p>+150 per dart, +600 pop. Visor-wearing speedster from Station 2 onward.</p>
+                <strong>Balloon Rider (2 HP)</strong>
+                <p>Floats down holding red balloons. Pop its balloons to drop it stunned for <strong>2× STUN POP</strong>!</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="swatch swatch-umbrella" aria-hidden="true"></span>
+              <div>
+                <strong>Umbrella Blocker (3 HP)</strong>
+                <p>Blocks regular darts with a commuter umbrella. Charge a <strong>Mega-Dart</strong> to smash right through!</p>
               </div>
             </div>
             <div class="guide-item">
               <span class="swatch swatch-tank" aria-hidden="true"></span>
               <div>
-                <strong>Ruby Conductor (5 HP)</strong>
-                <p>+100 hit, +900 mega-pop + <strong>+5s time boost</strong>.</p>
+                <strong>Conductor Boss (6 HP)</strong>
+                <p>Appears on Boss stops (Station 3 &amp; 6). Pop for +1,200 base points &amp; <strong>+7s time</strong>!</p>
               </div>
             </div>
             <div class="guide-item">
               <span class="swatch swatch-friendly" aria-hidden="true"></span>
               <div>
                 <strong>Friendly Commuters</strong>
-                <p>Green, teal, blue, and yellow ghosts. Hold your fire! Tagging them costs -100 &amp; resets streak.</p>
+                <p>Green, teal, blue, and gold ghosts with antennae &amp; headphones. They duck near-misses—tagging them costs -100!</p>
               </div>
             </div>
             <div class="guide-item">
               <span class="swatch swatch-gold" aria-hidden="true"></span>
               <div>
-                <strong>Floating Balloons</strong>
-                <p>Pop <strong>Red</strong> for instant Foam Frenzy · Pop <strong>Gold</strong> for +250 &amp; +3s clock.</p>
-              </div>
-            </div>
-            <div class="guide-item">
-              <span class="swatch swatch-streak" aria-hidden="true"></span>
-              <div>
-                <strong>Streak &amp; Foam Frenzy</strong>
-                <p>Chain red hits for up to 3x score. Every 5th consecutive hit activates rapid-fire Frenzy!</p>
+                <strong>FOAM-O-MAT &amp; Balloons</strong>
+                <p>Shoot the glowing right-wall vending machine for <strong>Triple Scatter</strong>, <strong>Minigun</strong>, or <strong>Ricochet</strong> mods. Gold balloons add +3s!</p>
               </div>
             </div>
           </div>
@@ -275,15 +339,18 @@
           <div class="controls-summary">
             <h2>Controls</h2>
             <p>
-              <strong>Desktop:</strong> Move mouse to aim (locks smoothly on click, or aim directly with cursor), Left-Click / Space to shoot, WASD / Arrows to strafe around pillars, R / Right-Click to reload, P to pause.
+              <strong>Desktop:</strong> Move mouse to aim · <strong>Left-Click / Space</strong> Fire · <strong>Hold Right-Click / F</strong> Charged Mega-Dart · <strong>WASD / Arrows</strong> Move · <strong>Shift</strong> Dash · <strong>R</strong> Reload · <strong>P</strong> Pause.
             </p>
             <p>
-              <strong>Phone / Tablet:</strong> Drag anywhere to look around, tap directly on ghosts to snap-fire, or use the bottom FIRE button &amp; MOVE pad.
+              <strong>Mobile (Landscape Recommended):</strong> Drag screen to aim · Left stick to move + <strong>DASH</strong> · Right <strong>FIRE</strong> + hold <strong>MEGA</strong> to charge!
             </p>
           </div>
         </div>
         <div class="dialog-footer">
-          <button type="button" class="btn-primary" command="close" commandfor="guide-dialog" autofocus>
+          <button id="btn-guide-bootcamp" type="button" class="btn-secondary">
+            Try 15s Bootcamp
+          </button>
+          <button type="button" class="btn-primary" command="close" commandfor="guide-dialog">
             Got It
           </button>
         </div>
@@ -311,7 +378,10 @@
         </div>
         <div class="dialog-footer dialog-footer-stack">
           <button id="btn-resume" type="button" class="btn-primary" command="close" commandfor="pause-dialog" autofocus>
-            Resume Run
+            Resume
+          </button>
+          <button id="btn-pause-skip-tut" type="button" class="btn-secondary hidden">
+            Skip Bootcamp → Play
           </button>
           <button id="btn-restart-seed" type="button" class="btn-secondary">
             Restart Same Seed
@@ -335,7 +405,6 @@
         <div class="dialog-body">
           <div id="go-challenge-verdict" class="verdict-banner hidden" role="status"></div>
 
-          <!-- Collectible Canvas Metro Ticket Preview -->
           <div class="ticket-preview-wrap">
             <canvas id="ticket-canvas" width="1200" height="630" class="ticket-canvas" aria-label="Shareable Foam Metro score ticket"></canvas>
           </div>
@@ -363,7 +432,6 @@
             </div>
           </div>
 
-          <!-- Share Challenge Section -->
           <div class="share-box">
             <div class="callsign-row">
               <label for="player-name-input">Your name on the challenge link (optional)</label>

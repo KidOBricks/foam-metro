@@ -8,17 +8,25 @@ interface Particle {
   maxLife: number;
   gravity: number;
   baseScale: number;
+  kind: 'blob' | 'ring' | 'puddle';
 }
 
+const SHARED_SPHERE_GEO = new THREE.SphereGeometry(0.088, 8, 8);
+const SHARED_CONFETTI_GEO = new THREE.BoxGeometry(0.092, 0.092, 0.022);
+const SHARED_PUDDLE_GEO = (() => {
+  const g = new THREE.CircleGeometry(0.32, 16);
+  g.rotateX(-Math.PI / 2);
+  return g;
+})();
+const SHARED_RING_GEO = new THREE.RingGeometry(0.11, 0.21, 20);
+
 /**
- * Pooled 3D particle system for jelly-pop bursts, dart impact sparks,
- * and balloon confetti with zero runtime allocations during gameplay.
+ * Zero-leak pooled 3D particle system using shared geometries and fast glossy
+ * materials for jelly bursts, wet floor splat puddles, and Mega-Dart shockwaves.
  */
 export class ParticlePool {
   private readonly group = new THREE.Group();
   private readonly particles: Particle[] = [];
-  private readonly sphereGeo = new THREE.SphereGeometry(0.085, 8, 8);
-  private readonly boxGeo = new THREE.BoxGeometry(0.09, 0.09, 0.025);
 
   constructor(scene: THREE.Scene) {
     scene.add(this.group);
@@ -27,36 +35,37 @@ export class ParticlePool {
   public spawnJellyBurst(
     origin: THREE.Vector3,
     colorHex: number,
-    count = 22,
+    count = 20,
     bigPop = false
   ): void {
-    const speedMult = bigPop ? 1.45 : 0.85;
+    const speedMult = bigPop ? 1.5 : 0.88;
     for (let i = 0; i < count; i++) {
-      const isConfetti = bigPop && i % 3 === 0;
-      const mat = new THREE.MeshPhysicalMaterial({
-        color: isConfetti
-          ? i % 2 === 0
-            ? 0xffd166
-            : 0xffffff
-          : colorHex,
-        roughness: 0.15,
-        clearcoat: 0.9,
+      const isConfetti = bigPop && i % 4 === 0;
+      const mat = new THREE.MeshStandardMaterial({
+        color: isConfetti ? (i % 2 === 0 ? 0xffd166 : 0xffffff) : colorHex,
+        emissive: isConfetti ? 0xffd166 : colorHex,
+        emissiveIntensity: isConfetti ? 0.4 : 0.22,
+        roughness: 0.14,
+        metalness: 0.05,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.9,
       });
 
-      const mesh = new THREE.Mesh(isConfetti ? this.boxGeo : this.sphereGeo, mat);
+      const mesh = new THREE.Mesh(
+        isConfetti ? SHARED_CONFETTI_GEO : SHARED_SPHERE_GEO,
+        mat
+      );
       mesh.position.copy(origin);
-      const baseScale = bigPop ? 0.85 + Math.random() * 1.1 : 0.55 + Math.random() * 0.65;
+      const baseScale = bigPop ? 0.78 + Math.random() * 1.1 : 0.55 + Math.random() * 0.55;
       mesh.scale.setScalar(baseScale);
 
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
-      const speed = (2.4 + Math.random() * 4.4) * speedMult;
+      const speed = (2.6 + Math.random() * 4.6) * speedMult;
 
       const vel = new THREE.Vector3(
         Math.sin(phi) * Math.cos(theta) * speed,
-        Math.abs(Math.cos(phi)) * speed * 0.95 + 1.4,
+        Math.abs(Math.cos(phi)) * speed * 0.92 + 1.5,
         Math.sin(phi) * Math.sin(theta) * speed
       );
 
@@ -70,34 +79,75 @@ export class ParticlePool {
           (Math.random() - 0.5) * 10
         ),
         life: 0,
-        maxLife: bigPop ? 0.72 + Math.random() * 0.35 : 0.42 + Math.random() * 0.2,
-        gravity: isConfetti ? 4.2 : 11.5,
+        maxLife: bigPop ? 0.78 + Math.random() * 0.35 : 0.44 + Math.random() * 0.2,
+        gravity: isConfetti ? 4.0 : 12.0,
         baseScale,
+        kind: 'blob',
       });
+    }
+
+    if (bigPop) {
+      this.spawnFloorSplat(origin.x, origin.z, colorHex);
+    }
+
+    // Cap particle count to keep 60fps rock-solid
+    while (this.particles.length > 140) {
+      const oldest = this.particles.shift()!;
+      this.group.remove(oldest.mesh);
+      (oldest.mesh.material as THREE.Material).dispose();
     }
   }
 
-  public spawnImpactRing(origin: THREE.Vector3, colorHex: number): void {
-    const ringGeo = new THREE.RingGeometry(0.08, 0.16, 18);
+  public spawnFloorSplat(x: number, z: number, colorHex: number): void {
+    const mat = new THREE.MeshStandardMaterial({
+      color: colorHex,
+      emissive: colorHex,
+      emissiveIntensity: 0.22,
+      roughness: 0.1,
+      transparent: true,
+      opacity: 0.7,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(SHARED_PUDDLE_GEO, mat);
+    const scale = 1.05 + Math.random() * 0.7;
+    mesh.position.set(x, 0.015, z);
+    mesh.scale.set(scale, 1, scale * (0.82 + Math.random() * 0.36));
+    this.group.add(mesh);
+
+    this.particles.push({
+      mesh,
+      vel: new THREE.Vector3(),
+      rotVel: new THREE.Vector3(),
+      life: 0,
+      maxLife: 4.0,
+      gravity: 0,
+      baseScale: scale,
+      kind: 'puddle',
+    });
+  }
+
+  public spawnImpactRing(origin: THREE.Vector3, colorHex: number, mega = false): void {
     const mat = new THREE.MeshBasicMaterial({
       color: colorHex,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.92,
+      depthWrite: false,
     });
-    const mesh = new THREE.Mesh(ringGeo, mat);
+    const mesh = new THREE.Mesh(SHARED_RING_GEO, mat);
     mesh.position.copy(origin);
     mesh.lookAt(0, 1.65, 6);
     this.group.add(mesh);
 
     this.particles.push({
       mesh,
-      vel: new THREE.Vector3(0, 0.3, 0),
-      rotVel: new THREE.Vector3(0, 0, 2.5),
+      vel: new THREE.Vector3(0, 0.18, 0),
+      rotVel: new THREE.Vector3(0, 0, mega ? 4.0 : 2.2),
       life: 0,
-      maxLife: 0.28,
+      maxLife: mega ? 0.42 : 0.25,
       gravity: 0,
-      baseScale: 1.0,
+      baseScale: mega ? 1.85 : 0.9,
+      kind: 'ring',
     });
   }
 
@@ -108,36 +158,35 @@ export class ParticlePool {
       if (p.life >= p.maxLife) {
         this.group.remove(p.mesh);
         (p.mesh.material as THREE.Material).dispose();
-        if (p.mesh.geometry !== this.sphereGeo && p.mesh.geometry !== this.boxGeo) {
-          p.mesh.geometry.dispose();
-        }
         this.particles.splice(i, 1);
         continue;
       }
 
       const t = p.life / p.maxLife;
-      p.vel.y -= p.gravity * dt;
-      p.mesh.position.addScaledVector(p.vel, dt);
-      if (p.mesh.position.y < 0.06 && p.vel.y < 0) {
-        p.mesh.position.y = 0.06;
-        p.vel.y *= -0.35;
-        p.vel.x *= 0.7;
-        p.vel.z *= 0.7;
-      }
-
-      p.mesh.rotation.x += p.rotVel.x * dt;
-      p.mesh.rotation.y += p.rotVel.y * dt;
-      p.mesh.rotation.z += p.rotVel.z * dt;
-
-      if (p.gravity === 0) {
-        // Expanding impact ring
-        p.mesh.scale.setScalar(1 + t * 3.8);
-      } else {
-        p.mesh.scale.setScalar(Math.max(0.01, p.baseScale * (1 - t * 0.85)));
-      }
       const mat = p.mesh.material as THREE.Material & { opacity?: number };
-      if (typeof mat.opacity === 'number') {
-        mat.opacity = Math.max(0, 1 - t);
+
+      if (p.kind === 'ring') {
+        p.mesh.scale.setScalar(p.baseScale * (1 + t * 4.4));
+        p.mesh.rotation.z += p.rotVel.z * dt;
+        if (typeof mat.opacity === 'number') mat.opacity = Math.max(0, 1 - t);
+      } else if (p.kind === 'puddle') {
+        if (typeof mat.opacity === 'number') {
+          mat.opacity = t > 0.65 ? 0.7 * (1 - (t - 0.65) / 0.35) : 0.7;
+        }
+      } else {
+        p.vel.y -= p.gravity * dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        if (p.mesh.position.y < 0.05 && p.vel.y < 0) {
+          p.mesh.position.y = 0.05;
+          p.vel.y *= -0.32;
+          p.vel.x *= 0.65;
+          p.vel.z *= 0.65;
+        }
+        p.mesh.rotation.x += p.rotVel.x * dt;
+        p.mesh.rotation.y += p.rotVel.y * dt;
+        p.mesh.rotation.z += p.rotVel.z * dt;
+        p.mesh.scale.setScalar(Math.max(0.01, p.baseScale * (1 - t * 0.85)));
+        if (typeof mat.opacity === 'number') mat.opacity = Math.max(0, 0.9 * (1 - t));
       }
     }
   }

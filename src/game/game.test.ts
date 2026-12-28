@@ -52,31 +52,39 @@ describe('SeededRng & Challenge Links', () => {
   });
 });
 
-describe('Scoring, Multipliers & Ranks', () => {
-  it('awards +100 on hit, +600 total on 3rd-hit pop at 1x, and -100 on friendly', () => {
+describe('Scoring, Archetypes, Stun Bonus & Ranks', () => {
+  it('awards +100 on hit, +600 on red pop, 2x stun bonus, and -100 on friendly', () => {
     expect(computeGhostHitPoints('red-grump', false, 0)).toBe(100);
     expect(computeGhostHitPoints('red-grump', true, 0)).toBe(600);
+    expect(computeGhostHitPoints('balloon-rider', true, 0, true)).toBe(1200);
     expect(computeGhostHitPoints('friendly', false, 8)).toBe(FRIENDLY_PENALTY);
   });
 
-  it('scales combo multipliers cleanly with streak', () => {
+  it('scales combo multipliers and Conductor Boss mega-pops cleanly', () => {
     expect(getComboMultiplier(0)).toBe(1);
     expect(getComboMultiplier(3)).toBe(1.5);
     expect(getComboMultiplier(6)).toBe(2);
     expect(getComboMultiplier(12)).toBe(3);
-    expect(computeGhostHitPoints('ruby-tank', true, 9)).toBe(3000);
+    expect(computeGhostHitPoints('conductor-boss', true, 9)).toBe(3900);
+    expect(computeGhostHitPoints('umbrella-blocker', true, 0)).toBe(750);
   });
 
-  it('computes accuracy, ranks, and shareable emoji receipts', () => {
+  it('computes shotsConnected accuracy, ranks, and shareable emoji receipts', () => {
     const summary = {
-      score: 6200,
+      score: 6800,
       stationsReached: 4,
-      stationNames: ['Left Sock Gardens', 'Tangerine Transfer', 'Mint Condition Central', 'Velvet Platform 9'],
+      stationNames: [
+        'Left Sock Gardens',
+        'Tangerine Transfer',
+        'Mint Condition Central',
+        'Velvet Platform 9',
+      ],
       redHits: 24,
       redPops: 8,
       friendlyHits: 0,
       balloonsPopped: 3,
       shotsFired: 30,
+      shotsConnected: 27,
       bestStreak: 9,
       seed: 'SOCK-742',
       isDaily: false,
@@ -87,17 +95,21 @@ describe('Scoring, Multipliers & Ranks', () => {
     expect(computeAccuracy(summary)).toBe(90);
     expect(computeRank(summary.score).grade).toBe('A+');
 
-    const receipt = buildEmojiReceipt(summary, 'https://kidobricks.github.io/foam-metro/?seed=SOCK-742&beat=6200');
+    const receipt = buildEmojiReceipt(
+      summary,
+      'https://kidobricks.github.io/foam-metro/?seed=SOCK-742&beat=6800'
+    );
     expect(receipt).toContain('FOAM METRO!');
     expect(receipt).toContain('SOCK-742');
-    expect(receipt).toContain('6,200');
+    expect(receipt).toContain('6,800');
     expect(receipt).toContain('0 Friendly Hits!');
   });
 });
 
 describe('Subway Stations', () => {
-  it('starts at Left Sock Gardens and loops cleanly with escalating challenge', () => {
+  it('starts at Left Sock Gardens, includes Boss stations, and escalates cleanly', () => {
     expect(getStationForIndex(0).name).toBe('Left Sock Gardens');
+    expect(STATIONS[2].hasBoss).toBe(true);
     const looped = getStationForIndex(STATIONS.length);
     expect(looped.name).toContain('Left Sock Gardens');
     expect(looped.popsRequired).toBeGreaterThan(STATIONS[0].popsRequired);
